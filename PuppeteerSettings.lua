@@ -155,6 +155,7 @@ function SetDefaults()
             ["Hidden"] = false,
             ["HideWhileSolo"] = false,
             ["OutOfRangeArrow"] = true,
+            ["MultiOutOfRangeArrows"] = false,
             ["VanillaClassColors"] = false,
             ["PetOwnerClassColors"] = true,
             ["ChosenProfiles"] = {

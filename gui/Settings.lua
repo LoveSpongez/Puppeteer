@@ -516,10 +516,15 @@ function CreateTab_Options_Other(panel)
     factory:checkbox("Show Heal Predictions", {"See predictions on incoming healing", "Improved predictions if using SuperWoW"},
         "UseHealPredictions", function() Puppeteer.UpdateAllIncomingHealing() end)
 
-    factory:checkbox("Out of Range Arrow", {"See an arrow when hovering over an out of range player"},
+    local oorArrowCheckbox = factory:checkbox("Out of Range Arrow", {"See an arrow when hovering over an out of range player"},
         "OutOfRangeArrow", function() Puppeteer.SetOutOfRangeArrowEnabled(PTOptions.OutOfRangeArrow) end)
+    layout:ignoreNext()
+    local multiArrowCheckbox = factory:checkbox("All 40+ yd", {"Show arrows simultaneously on all unit frames 40+ yards away instead of only on hover"},
+        "MultiOutOfRangeArrows", function() Puppeteer.SetOutOfRangeArrowEnabled(PTOptions.OutOfRangeArrow) end)
+    multiArrowCheckbox:SetPoint("LEFT", oorArrowCheckbox, "RIGHT", 90, 0)
 
     factory:checkbox("Pets Use Owner's Class Color", {"Pets are colored with their owner's class color",
+
             "Applies wherever the Class color is chosen (health bars and names)"}, "PetOwnerClassColors",
             function()
                 for _, ui in ipairs(Puppeteer.AllUnitFrames) do

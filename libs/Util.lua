@@ -1655,7 +1655,6 @@ function GetCameraFacingAngle(unit)
     return cameraAngle
 end
 
-
 function CanClientGetAuraIDs()
     return SuperWoW-- or Client1181 -- 1.18.1 client ID fetching is not reliable
 end

@@ -2,6 +2,7 @@
 
 > [!NOTE]
 > **About this fork (1.1.3-lowgc + Arrow Fix).** This is a build based on the `1.1.3-lowgc` low-garbage fork of [OldManAlpha/Puppeteer](https://github.com), updated with a stability fix for directional arrow rendering and `nil` unit coordinates. Full details and measurements for the low-garbage optimizations are in [CHANGELOG-lowgc.md](CHANGELOG-lowgc.md).
+> >   - Added an **All 40+ yd** toggle next to **Out of Range Arrow** in **Options -> Other** to display directional arrows on all out-of-range frames simultaneously instead of only on hover.
 >
 > **Changes in this build:**
 > - **Directional arrow & `nil` coordinate fix:**

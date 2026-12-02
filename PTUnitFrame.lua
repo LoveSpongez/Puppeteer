@@ -1885,48 +1885,131 @@ function PTUnitFrame:GetProfile()
 end
 
 
--- Out of Range Arrow
+-- Out of Range Arrow (Hover & Multi-Frame 40+ yd)
 local deadArrowDistance = 30
-local arrow = PTGuiLib.Get("puppeteer_arrow")
-arrow:SetGradientColors({{1, 0, 0}, {1, 1, 0}, {0, 1, 0}})
-arrow:SetSize(28, 21)
-arrow:Hide()
+local multiArrowThreshold = 40
+local trackedUnitFrames = {}
+
+local origInitialize = PTUnitFrame.Initialize
+function PTUnitFrame:Initialize()
+    origInitialize(self)
+    table.insert(trackedUnitFrames, self)
+end
+
+local hoverArrow = PTGuiLib.Get("puppeteer_arrow")
+hoverArrow:SetGradientColors({{1, 0, 0}, {1, 1, 0}, {0, 1, 0}})
+hoverArrow:SetSize(28, 21)
+hoverArrow:Hide()
+
+local function GetFrameArrow(unitFrame)
+    if not unitFrame.rangeArrow then
+        local a = PTGuiLib.Get("puppeteer_arrow")
+        a:SetGradientColors({{1, 0, 0}, {1, 1, 0}, {0, 1, 0}})
+        a:SetSize(28, 21)
+        local overlay = unitFrame.overlayContainer
+        a:SetParent(overlay)
+        a:SetPoint("CENTER", unitFrame.button, "CENTER")
+        a:SetFrameLevel(overlay:GetFrameLevel() + 50)
+        a:Hide()
+        unitFrame.rangeArrow = a
+    end
+    return unitFrame.rangeArrow
+end
+
+local function HideAllMultiArrows()
+    for i = 1, table.getn(trackedUnitFrames) do
+        if trackedUnitFrames[i].rangeArrow then
+            trackedUnitFrames[i].rangeArrow:Hide()
+        end
+    end
+end
+
+local arrowElapsed = 0
 local function PTArrowUpdater_OnUpdate()
+    if PTOptions.MultiOutOfRangeArrows then
+        hoverArrow:Hide()
+        arrowElapsed = arrowElapsed + arg1
+        if arrowElapsed < 0.05 then
+            return
+        end
+        arrowElapsed = 0
+
+        local cameraFacing = util.GetCameraFacing()
+        local twoPi = math.pi * 2
+
+        for i = 1, table.getn(trackedUnitFrames) do
+            local unitFrame = trackedUnitFrames[i]
+            local unit = unitFrame.unit
+            if unitFrame:IsShown() and UnitExists(unit) and UnitIsConnected(unit) and not UnitIsUnit(unit, "player") then
+                local enemy = UnitCanAttack(unit, "player")
+                local dist = PTUnit.Get(unit):GetDistance()
+                local threshold = enemy and -1 or (UnitIsDead(unit) and deadArrowDistance or multiArrowThreshold)
+                local resolvedUnit = unitFrame:GetResolvedUnit()
+
+                if dist >= threshold and dist < 9999 and resolvedUnit and util.GetUnitPosition(resolvedUnit) then
+                    local a = GetFrameArrow(unitFrame)
+                    if enemy then
+                        local facingAngle = util.GetFacingAngle(unit)
+                        if not (dist > unitFrame:GetOutOfRangeThreshold() - 1) and
+                                (facingAngle < (math.pi * 0.5) or facingAngle > (math.pi * 1.5)) then
+                            a:Hide()
+                        else
+                            a:Show()
+                            a:SetDirection(util.GetCameraFacingAngle(unit))
+                        end
+                    else
+                        a:Show()
+                        a:SetDirection(util.GetCameraFacingAngle(unit))
+                    end
+                elseif unitFrame.rangeArrow then
+                    unitFrame.rangeArrow:Hide()
+                end
+            elseif unitFrame.rangeArrow then
+                unitFrame.rangeArrow:Hide()
+            end
+        end
+        return
+    end
+
+    -- Original hover-only arrow mode
     local unit = Puppeteer.Mouseover
     if not UnitExists(unit) then
-        arrow:Hide()
+        hoverArrow:Hide()
         return
     end
     local enemy = UnitCanAttack(unit, "player")
     local unitFrame = Puppeteer.MouseoverFrame
-    local outOfRange = PTUnit.Get(unit):GetDistance() > 
+    local outOfRange = PTUnit.Get(unit):GetDistance() >
         (enemy and -1 or (UnitIsDead(unit) and deadArrowDistance or (unitFrame:GetOutOfRangeThreshold() - 1)))
     if outOfRange and util.GetUnitPosition(unitFrame:GetResolvedUnit()) then
         local overlay = unitFrame.overlayContainer
-        if arrow:GetParent() ~= overlay then
-            arrow:SetParent(overlay)
-            arrow:SetPoint("CENTER", unitFrame.button, "CENTER")
-            arrow:SetFrameLevel(overlay:GetFrameLevel() + 50)
+        if hoverArrow:GetParent() ~= overlay then
+            hoverArrow:SetParent(overlay)
+            hoverArrow:SetPoint("CENTER", unitFrame.button, "CENTER")
+            hoverArrow:SetFrameLevel(overlay:GetFrameLevel() + 50)
         end
 
         if enemy then
             local facingAngle = util.GetFacingAngle(unit)
-            if not (PTUnit.Get(unit):GetDistance() > unitFrame:GetOutOfRangeThreshold() - 1) and 
+            if not (PTUnit.Get(unit):GetDistance() > unitFrame:GetOutOfRangeThreshold() - 1) and
                     (facingAngle < (math.pi * 0.5) or facingAngle > (math.pi * 1.5)) then
-                arrow:Hide()
+                hoverArrow:Hide()
                 return
             end
         end
-        arrow:Show()
-        local cameraAngle = util.GetCameraFacingAngle(unit)
-        arrow:SetDirection(cameraAngle)
+        hoverArrow:Show()
+        hoverArrow:SetDirection(util.GetCameraFacingAngle(unit))
     else
-        arrow:Hide()
+        hoverArrow:Hide()
     end
 end
+
 local updater = CreateFrame("Frame", "PTArrowUpdater")
 
 function Puppeteer.SetOutOfRangeArrowEnabled(enabled)
     updater:SetScript("OnUpdate", (enabled and util.EnabledModFeatures["Friendly Position"]) and PTArrowUpdater_OnUpdate or nil)
-    arrow:Hide()
+    hoverArrow:Hide()
+    if not enabled or not PTOptions.MultiOutOfRangeArrows then
+        HideAllMultiArrows()
+    end
 end
